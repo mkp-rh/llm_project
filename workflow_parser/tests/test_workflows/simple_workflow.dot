@@ -1,0 +1,34 @@
+// Simple valid workflow for testing
+digraph SimpleWorkflow {
+    graph [
+        goal = "Analyze and fix code issues",
+        system_prompt = "You are an expert code analyst. Follow instructions carefully."
+    ]
+    
+    // Start node
+    start [shape=Mdiamond, label="Start"]
+    
+    // Regular nodes
+    analyze [
+        label = "Analyze Code",
+        keyword = "accurate",
+        prompt = "Analyze the code for bugs and issues. Report all findings.",
+        error_prompt = "Invalid format. Please provide: {issues: [...], severity: high/med/low}"
+    ]
+    
+    fix [
+        label = "Fix Issues",
+        keyword = "fast",
+        prompt = "Fix the reported issues using the edit_file tool.",
+        error_prompt = "Please use edit_file tool with proper parameters."
+    ]
+    
+    // End node
+    done [shape=Msquare, label="Done"]
+    
+    // Edges with labels
+    start -> analyze [label="begin"]
+    analyze -> fix [label="issues_found"]
+    analyze -> done [label="no_issues"]
+    fix -> done [label="fixed"]
+}

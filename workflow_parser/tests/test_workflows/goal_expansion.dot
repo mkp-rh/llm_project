@@ -1,0 +1,17 @@
+// Workflow with goal variable expansion
+digraph GoalExpansion {
+    graph [goal = "Test variable expansion"]
+    
+    start [shape=Mdiamond]
+    
+    task [
+        keyword = "test",
+        prompt = "The goal is: $goal",
+        error_prompt = "Try again"
+    ]
+    
+    done [shape=Msquare]
+    
+    start -> task
+    task -> done
+}

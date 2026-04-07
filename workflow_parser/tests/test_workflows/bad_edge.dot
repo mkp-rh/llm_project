@@ -1,0 +1,10 @@
+// Invalid: edge to non-existent node
+digraph BadEdge {
+    start [shape=Mdiamond]
+    task [keyword="test", prompt="Task"]
+    done [shape=Msquare]
+    
+    start -> task
+    task -> nonexistent
+    task -> done
+}

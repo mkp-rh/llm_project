@@ -1,0 +1,9 @@
+// Invalid: no start node
+digraph NoStart {
+    task1 [keyword="test", prompt="Task 1"]
+    task2 [keyword="test", prompt="Task 2"]
+    done [shape=Msquare]
+    
+    task1 -> task2
+    task2 -> done
+}

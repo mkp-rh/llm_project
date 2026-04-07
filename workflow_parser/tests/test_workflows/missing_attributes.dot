@@ -1,0 +1,16 @@
+// Invalid: missing required attributes
+digraph MissingAttributes {
+    start [shape=Mdiamond]
+    
+    // Missing keyword
+    task1 [prompt="Has prompt but no keyword"]
+    
+    // Missing prompt
+    task2 [keyword="test"]
+    
+    done [shape=Msquare]
+    
+    start -> task1
+    task1 -> task2
+    task2 -> done
+}

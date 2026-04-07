@@ -1,0 +1,301 @@
+digraph AutonomousDevelopment {
+    graph [
+        goal="Continuously process software development tickets autonomously - ONE ticket at a time"
+        system_prompt="You are an autonomous software development agent. You work on ONE ticket per cycle to prevent context bleeding."
+    ]
+    
+    // ============================================================
+    // START NODE
+    // ============================================================
+    start [shape=Mdiamond, label="Start"]
+    
+    // ============================================================
+    // COLLECT TICKETS - Fetch ONE ticket
+    // ============================================================
+    collect_tickets [
+        keyword="fast"
+        label="Collect ONE Ticket"
+        prompt="Fetch the highest priority ticket from the queue. You will fetch ONE ticket to work on.
+
+Tasks:
+1. Fetch open tickets using list_issues:
+   - Try list_issues(status='open')
+   
+2. If NO tickets found:
+   - Use transition tool with decision='no_tickets' (REQUIRED)
+   - The workflow will pause and restart
+   
+3. If tickets found:
+   - Sort by priority: high > medium > low
+   - Within same priority, sort by age: older first
+   - Select the FIRST ticket (highest priority, oldest if tied)
+   
+4. Get full details for the selected ticket:
+   - Use get_issue(id=ticket_id) to get complete information
+   
+5. Store the ticket in knowledge graph:
+   - Key 'current_ticket_id' = ticket ID
+   - Key 'current_ticket_title' = ticket title
+   - Key 'current_ticket_description' = full ticket description
+   - Key 'current_ticket_priority' = priority level
+   
+6. Use transition tool with decision='ticket_fetched' (REQUIRED)
+
+IMPORTANT:
+- Fetch and store exactly ONE ticket
+- Store complete ticket details so triage can evaluate deeply
+- You MUST call the transition tool before ending"
+    ]
+    
+    // ============================================================
+    // TRIAGE - Deep evaluation of the ONE ticket
+    // ============================================================
+    triage [
+        keyword="accurate"
+        label="Triage ONE Ticket"
+        prompt="Deeply evaluate the ONE ticket that was fetched. Use your full context to analyze if it's actionable.
+
+Tasks:
+1. Retrieve ticket from knowledge graph:
+   - The context section below contains all stored data from previous nodes
+   - Look for current_ticket_id, current_ticket_description, current_ticket_title
+
+2. Check for ambiguity - USE HITL IF NEEDED:
+   - If requirements are unclear or ambiguous, use ask_human tool to request clarification
+   - Example: ask_human(question='The ticket mentions \"improve performance\" - which specific metrics should I optimize for?', context='Ticket #123: Improve performance')
+   - Wait for human response before proceeding
+   - Do NOT proceed with unclear requirements - clarity is critical
+
+3. Perform DEEP analysis of this ticket (use ALL these tools):
+   - Use read_file to check if files mentioned in the ticket exist
+   - Use grep_files to search for related code and understand scope
+   - Use find_files to locate relevant files by pattern
+   - Use git_log to see recent changes in related areas
+   - Use list_files to verify directory structure exists
+   
+4. Determine library requirements:
+   - Identify ALL libraries needed for implementation
+   - Categorize each library as:
+     a) BUILT-IN: Standard library (e.g., os, json, time in Python)
+     b) EXISTING: Already used in the codebase (check imports in related files)
+     c) NEW: New 3rd party library not currently used
+   
+   - Store in knowledge graph:
+     - Key 'libraries_needed' = list of all libraries
+     - Key 'new_libraries' = list of NEW 3rd party libraries (if any)
+     - Key 'library_justification' = why each new library is needed
+   
+5. Evaluate actionability with ALL criteria:
+
+   ACTIONABLE means ALL of these are TRUE:
+   ✓ Requirements are clear and specific (you understand what to do)
+   ✓ No external dependencies mentioned or all dependencies are met
+   ✓ Does NOT require user input or decisions
+   ✓ Reasonable scope (completable in one focused session)
+   ✓ Files/directories mentioned exist or can be created
+   ✓ You understand the codebase context enough to implement
+   ✓ No obvious blockers discovered in your deep analysis
+   ✓ Libraries needed have been identified
+   
+   BLOCKED means ANY of these are TRUE:
+   ✗ Ambiguous or unclear requirements (and human didn't clarify via ask_human)
+   ✗ Too large in scope (needs breaking into subtasks)
+   ✗ Requires user decision you cannot make
+   ✗ Has external dependencies not yet met
+   ✗ Missing critical information
+   ✗ Files/code referenced don't exist and it's unclear where to create them
+   ✗ Deep analysis reveals complexity beyond one session
+   
+6. Make decision and use transition tool (REQUIRED):
+   - If BLOCKED → transition(decision='needs_blocking')
+   - If ACTIONABLE and NO new libraries needed → transition(decision='no_new_libraries')
+   - If ACTIONABLE and NEW libraries needed → transition(decision='needs_approval')
+
+IMPORTANT:
+- Use ask_human tool for ANY ambiguity - don't guess requirements
+- Thoroughly check what libraries are already in the codebase
+- Only flag NEW 3rd party libraries for approval (not built-ins or existing ones)
+- Spend your FULL context budget analyzing this ONE ticket
+- You MUST call the transition tool before ending"
+    ]
+    
+    // ============================================================
+    // BLOCKED PATH - Handle unactionable tickets
+    // ============================================================
+    blocked [
+        keyword="fast"
+        label="Mark Ticket Blocked"
+        prompt="The ticket cannot be actioned. Mark it as blocked with a detailed explanation.
+
+Tasks:
+1. Retrieve ticket ID from context:
+   - The context section below contains current_ticket_id from previous nodes
+
+2. Add detailed comment using comment_issue tool explaining WHY it's blocked:
+   
+   If AMBIGUOUS:
+   'BLOCKED: This ticket is ambiguous. Please clarify: [list specific questions]'
+   
+   If TOO LARGE:
+   'BLOCKED: This ticket is too large. Suggested subtasks: [numbered list of smaller tasks]'
+   
+   If NEEDS USER INPUT:
+   'BLOCKED: This ticket requires user decision on: [specific decisions needed]'
+   
+   If HAS DEPENDENCIES:
+   'BLOCKED: This ticket depends on: [list specific dependencies and their status]'
+   
+   If MISSING INFORMATION:
+   'BLOCKED: Missing information needed: [list what information is needed]'
+   
+   If CODE DOESN'T EXIST:
+   'BLOCKED: Referenced files/code not found: [list what's missing and where it should be]'
+
+3. Update ticket status using update_issue_status:
+   - Set status='blocked' (NOT 'done' - blocked tickets need human review)
+
+4. Use transition tool with decision='blocked_updated' (REQUIRED)
+
+IMPORTANT: 
+- Be specific about WHY it's blocked - help humans understand what's needed
+- Only work on the ONE ticket stored in current_ticket_id
+- You MUST call the transition tool before ending
+- The pipeline will restart and work on the next ticket"
+    ]
+    
+    // ============================================================
+    // LIBRARY APPROVAL GATE - Human approval for new dependencies
+    // ============================================================
+    library_approval [
+        shape=hexagon
+        label="Approve New Libraries"
+        prompt="The following NEW 3rd party libraries are requested for this ticket.
+
+Please review the metadata below (libraries, justification, and ticket details) and decide whether to approve adding these new dependencies to the project.
+
+If you approve, the workflow will proceed to documentation and implementation.
+If you refuse, the workflow will return to triage to find an alternative approach without these libraries."
+    ]
+    
+    // ============================================================
+    // DOCUMENT PATH - Plan the implementation
+    // ============================================================
+    document [
+        keyword="accurate"
+        label="Document Implementation Plan"
+        prompt="Create a detailed implementation plan for the ONE ticket. Focus deeply on planning.
+
+Tasks:
+1. Retrieve ticket information from context:
+   - The context section below contains current_ticket_id and current_ticket_description
+   - Use get_issue with the ticket ID if you need to see original ticket details again
+
+2. Research the codebase thoroughly (read before you write):
+   - Use read_file to examine all relevant source files
+   - Use grep_files to find related code patterns and dependencies
+   - Use find_files to locate all files that might be affected
+   - Use git_log to understand recent changes in the relevant areas
+   - Use git_diff to see if there are uncommitted changes
+   - Use list_files to explore directory structure if needed
+
+3. Create a detailed step-by-step implementation plan including:
+   - Exact files to be created (full paths)
+   - Exact files to be modified (full paths)
+   - Specific changes required in each file (be detailed)
+   - Order of operations (what to do first, second, etc.)
+   - Any edge cases or special considerations
+   - Testing approach (if applicable)
+   - Potential risks or impacts on other code
+
+4. Update the ticket with your plan:
+   - Use comment_issue to add your detailed implementation plan
+   - Use update_issue_status to set status='in_progress'
+
+5. Use transition tool with decision='documented' (REQUIRED)
+
+IMPORTANT:
+- Create a plan so detailed that implementation becomes straightforward
+- Work on ONLY the one ticket in current_ticket_id
+- Do NOT start implementing code yet (that's the next step)
+- You MUST call the transition tool before ending"
+    ]
+    
+    // ============================================================
+    // IMPLEMENT PATH - Write the code
+    // ============================================================
+    implement [
+        keyword="accurate"
+        label="Implement Solution"
+        prompt="Implement the solution for the ONE ticket you documented. Complete it fully and mark it as DONE.
+
+Tasks:
+1. Retrieve your context:
+   - The context section below contains current_ticket_id from previous nodes
+   - Use get_issue to review the ticket and your documented plan from the comments
+
+2. Implement according to your documented plan:
+   - Use read_file to read files BEFORE modifying (ALWAYS read first)
+   - Use write_file or replace_in_file to make changes
+   - Use make_directory if new directories are needed
+   - Follow your documented plan exactly step-by-step
+   - Stay within the ticket scope
+
+3. Verify your implementation:
+   - Use read_file to verify your changes were applied correctly
+   - Use git_diff to review all changes before committing
+
+4. Commit your changes as ONE atomic commit:
+   - Use git_add to stage ALL modified files
+   - Use git_commit with message format: 'Fix #[ticket_id]: [brief description]'
+   - Example: 'Fix #42: Add user authentication module'
+   
+5. Mark the ticket as DONE:
+   - Use comment_issue to add summary: 'IMPLEMENTED: [describe what was done]'
+   - Use update_issue_status to set status='done'
+   
+6. Use transition tool with decision='implemented' (REQUIRED)
+
+IMPORTANT:
+- Work on ONLY the one ticket in current_ticket_id
+- Mark ticket as 'done' when complete (use this exact status value)
+- Do NOT start working on another ticket
+- Make ONE commit that addresses the entire ticket
+- You MUST call the transition tool before ending
+- The pipeline will automatically restart for the next ticket"
+    ]
+    
+    // ============================================================
+    // EXIT NODE - Loops back to start automatically
+    // ============================================================
+    exit [shape=Msquare, label="Exit (Restarts)"]
+    
+    // ============================================================
+    // WORKFLOW EDGES
+    // ============================================================
+    
+    // Initial flow
+    start -> collect_tickets
+    
+    // Collect routes to either triage or exit
+    collect_tickets -> triage [label="ticket_fetched"]
+    collect_tickets -> exit [label="no_tickets"]
+    
+    // Triage routes to document, library approval, or blocked
+    triage -> document [label="no_new_libraries"]
+    triage -> library_approval [label="needs_approval"]
+    triage -> blocked [label="needs_blocking"]
+    
+    // Library approval gate
+    library_approval -> document [label="Approve"]
+    library_approval -> triage [label="Refuse"]
+    
+    // Blocked ticket path - updates ticket and exits to restart
+    blocked -> exit [label="blocked_updated"]
+    
+    // Success path - document then implement
+    document -> implement [label="documented"]
+    implement -> exit [label="implemented"]
+    
+    // Exit automatically restarts the workflow (pipeline loops)
+    // Each restart starts with fresh context - no ticket data persists
+}

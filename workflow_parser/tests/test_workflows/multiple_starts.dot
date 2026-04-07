@@ -1,0 +1,12 @@
+// Multiple start nodes (invalid)
+digraph MultipleStarts {
+    start1 [shape=Mdiamond, label="Start 1"]
+    start2 [shape=Mdiamond, label="Start 2"]
+    
+    task [keyword="test", prompt="Task"]
+    done [shape=Msquare]
+    
+    start1 -> task
+    start2 -> task
+    task -> done
+}
