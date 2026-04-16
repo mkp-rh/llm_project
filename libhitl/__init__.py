@@ -12,6 +12,8 @@ from .base import LibHITL, Answer
 from .cli_provider import CLIProvider
 from .queue_provider import QueueHITLProvider
 from .script_provider import ScriptHITLProvider
+from .telegram_provider import TelegramProvider
+from .signal_provider import SignalProvider
 
 __all__ = [
     'LibHITL',
@@ -19,4 +21,6 @@ __all__ = [
     'CLIProvider',
     'QueueHITLProvider',
     'ScriptHITLProvider',
+    'TelegramProvider',
+    'SignalProvider',
 ]

@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+"""
+Attractor Pipeline Runner
+
+Main entry point for running Attractor workflow orchestration pipelines.
+Executes DOT workflow files with LLM agents, tools, and checkpointing.
+"""
 
 import sys
 import os
@@ -126,7 +132,7 @@ def validate_config(config_path: Path, verbose: bool = False) -> dict:
 
 def print_version():
     """Print version information."""
-    print(f"Pipeline Runner v{__version__}")
+    print(f"Attractor Pipeline Runner v{__version__}")
     print("A DOT-based workflow orchestration system for AI agents")
 
 
@@ -356,7 +362,7 @@ def main():
     parser = argparse.ArgumentParser(
         prog="project.py",
         description="""
-Pipeline Runner - Execute DOT-based workflow orchestration pipelines.
+Attractor Pipeline Runner - Execute DOT-based workflow orchestration pipelines.
 
 The pipeline runner executes workflows defined in DOT graph files using LLM 
 agents, tools, and checkpointing. Workflows can run continuously, restarting
@@ -378,6 +384,8 @@ Configuration file format:
     "context_file": "checkpoint.json",
     "executors": [...]
   }
+
+For more information, see: https://github.com/strongdm/attractor
         """,
     )
 

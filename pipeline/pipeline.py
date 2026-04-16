@@ -14,7 +14,7 @@ from workflow_parser import WorkflowParser
 from knowledge_graph import KnowledgeGraph
 from libllm import LibLLM
 from tool_executor import ToolManager, WorkflowTransition, HITLTransition
-from libhitl import CLIProvider, QueueHITLProvider, ScriptHITLProvider
+from libhitl import CLIProvider, QueueHITLProvider, ScriptHITLProvider, TelegramProvider, SignalProvider
 
 
 class PipelineError(Exception):
@@ -123,6 +123,10 @@ class Pipeline:
             return QueueHITLProvider(provider_config)
         elif provider_type == "script":
             return ScriptHITLProvider(provider_config)
+        elif provider_type == "telegram":
+            return TelegramProvider(provider_config)
+        elif provider_type == "signal":
+            return SignalProvider(provider_config)
         else:
             raise PipelineError(f"Unknown HITL provider: {provider_type}")
 
