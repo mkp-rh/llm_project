@@ -308,6 +308,11 @@ class Pipeline:
                 else:
                     raise PipelineError(f"LLM error: {e}")
 
+            # Handle compression if provider returned compressed history
+            if response.get("compressed_history"):
+                chat_history = response["compressed_history"]
+                print(f"[PIPELINE] Using compressed history from provider")
+
             # Add response to chat history
             chat_history.append(
                 {
@@ -591,6 +596,11 @@ class Pipeline:
                     continue
                 else:
                     raise PipelineError(f"LLM error: {e}")
+
+            # Handle compression if provider returned compressed history
+            if response.get("compressed_history"):
+                chat_history = response["compressed_history"]
+                print(f"[PIPELINE] Using compressed history from provider")
 
             # Add response to chat history
             chat_history.append(

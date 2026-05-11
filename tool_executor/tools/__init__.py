@@ -5,7 +5,11 @@ from .file_tools import (
     ListFiles, CopyFile, MoveFile, DeleteFile, MakeDirectory
 )
 from .search_tools import GrepFiles, FindFiles
-from .git_tools import GitAdd, GitCommit, GitLog, GitShow, GitDiff
+from .git_tools import (
+    GitAdd, GitCommit, GitLog, GitShow, GitDiff,
+    GitAm, GitGetCommitHash, GitGetCommitMessage, GitListChangedFiles,
+    GitShowFile, GitDiffCommit
+)
 from .issue_tools import (
     CreateIssue, ListIssues, GetIssue, UpdateIssueStatus,
     CommentIssue, SearchIssues
@@ -22,6 +26,8 @@ __all__ = [
     'GrepFiles', 'FindFiles',
     # Git
     'GitAdd', 'GitCommit', 'GitLog', 'GitShow', 'GitDiff',
+    'GitAm', 'GitGetCommitHash', 'GitGetCommitMessage', 'GitListChangedFiles',
+    'GitShowFile', 'GitDiffCommit',
     # Issues
     'CreateIssue', 'ListIssues', 'GetIssue', 'UpdateIssueStatus',
     'CommentIssue', 'SearchIssues',
